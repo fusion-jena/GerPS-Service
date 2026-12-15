@@ -215,9 +215,10 @@ gps:GPS_0000031 rdf:type owl:ObjectProperty ;
 ###  https://w3id.org/gerps/ontology/service/GPS_0000033
 gps:GPS_0000033 rdf:type owl:ObjectProperty ;
                 rdfs:domain gps:GPS_0000070 ;
-                rdfs:range gps:GPS_0000070 ;
-                rdfs:comment "Links services in the same context."@en ,
-                             "Verknüpft Leistungen im selben Kontext."@de ;
+                rdfs:range [ rdf:type owl:Class ;
+                             owl:unionOf ( gps:GPS_0000070 gps:GPS_0000076 ) ] ;
+                rdfs:comment "Links services in the same context. The object is either the referenced service itself (GPS_0000070) or, when the referenced document is not part of the graph, an unresolved service reference (GPS_0000076) that carries the lookup key needed to resolve it at query time."@en ,
+                             "Verknüpft Leistungen im selben Kontext. Das Objekt ist entweder die referenzierte Leistung selbst (GPS_0000070) oder, falls das referenzierte Dokument nicht Teil des Graphen ist, ein ungeloester Leistungsverweis (GPS_0000076), der den zur Auflösung nötigen Schlüssel trägt."@de ;
                 rdfs:label "has related service"@en ,
                            "hat verwandte Leistung"@de ;
                 gps:GPS_0000068 "Leistung/leistungImKontextID" .
@@ -538,6 +539,28 @@ gps:GPS_0000069 rdf:type owl:DatatypeProperty ;
                 gps:GPS_0000068 "metadata" .
 
 
+###  https://w3id.org/gerps/ontology/service/GPS_0000077
+gps:GPS_0000077 rdf:type owl:DatatypeProperty ;
+                rdfs:domain gps:GPS_0000076 ;
+                rdfs:range xsd:string ;
+                rdfs:comment "Service object ID of the referenced document, as carried by the reference itself (XZuFi idLeistungImKontext / leistungImKontextID). Together with GPS_0000078 this forms the primary key of the referenced document; resolve it against GPS_0000060 of a loaded service. See the same-redaction assumption on GPS_0000076."@en ,
+                             "Leistungsobjekt-ID des referenzierten Dokuments, wie sie der Verweis selbst mitbringt (XZuFi idLeistungImKontext / leistungImKontextID). Zusammen mit GPS_0000078 bildet sie den Primärschlüssel des referenzierten Dokuments; Auflösung über GPS_0000060 einer geladenen Leistung. Siehe die Annahme gleicher Redaktion bei GPS_0000076."@de ;
+                rdfs:label "has referenced service object ID"@en ,
+                           "hat referenzierte Leistungsobjekt-ID"@de ;
+                gps:GPS_0000068 "Leistung/idLeistungImKontext" .
+
+
+###  https://w3id.org/gerps/ontology/service/GPS_0000078
+gps:GPS_0000078 rdf:type owl:DatatypeProperty ;
+                rdfs:domain gps:GPS_0000076 ;
+                rdfs:range xsd:string ;
+                rdfs:comment "Source editorial of the referenced document. Under the same-redaction assumption (see GPS_0000076) this equals the referencing service's GPS_0000069. Together with GPS_0000077 this forms the primary key of the referenced document; resolve it against GPS_0000069 of a loaded service."@en ,
+                             "Quellredaktion des referenzierten Dokuments. Unter der Annahme gleicher Redaktion (siehe GPS_0000076) entspricht sie dem GPS_0000069 der referenzierenden Leistung. Zusammen mit GPS_0000077 bildet sie den Primärschlüssel des referenzierten Dokuments; Auflösung über GPS_0000069 einer geladenen Leistung."@de ;
+                rdfs:label "has referenced source editorial"@en ,
+                           "hat referenzierte Quellredaktion"@de ;
+                gps:GPS_0000068 "Leistung/idLeistungImKontext (schemeAgencyID)" .
+
+
 #################################################################
 #    Classes
 #################################################################
@@ -593,6 +616,22 @@ gps:GPS_0000071 rdf:type owl:Class ;
                              "Modellierungsebene einer XZuFi-Leistungsbeschreibung."@de ;
                 rdfs:label "Modelling Level"@en ,
                            "Modellierungsebene"@de .
+
+
+###  https://w3id.org/gerps/ontology/service/GPS_0000076
+gps:GPS_0000076 rdf:type owl:Class ;
+                rdfs:comment """Placeholder for a service reference that cannot be resolved to a concrete XZuFi Service (GPS_0000070) at generation time, because the referenced document is not (yet) part of the graph. It carries the lookup key of the referenced document — its service object ID (GPS_0000077) and its source editorial (GPS_0000078) — so that consumers can resolve the reference at query time by joining on GPS_0000060/GPS_0000069 of a loaded service.
+
+ASSUMPTION (same-redaction): the referenced document is assumed to belong to the same source editorial as the referencing document, i.e. GPS_0000078 equals the referencing service's GPS_0000069. This mirrors the FIM-Portal URL scheme /leistung-stammtexte/<Quellredaktion>/<id>/primary, where a service object ID is only meaningful within its own redaction: object IDs are NOT globally unique (the same ID can occur under different redactions), so the pair (GPS_0000078, GPS_0000077) is the primary key of the referenced document. If a cross-redaction reference ever occurs, resolution will fail and consumers should fall back to the FIM-Portal URL, which both values fully determine.
+
+A GPS_0000076 individual is a reference TO a service, not a service description: it carries no title, text or other content. It is deliberately kept disjoint from GPS_0000070 so that it never appears in queries for actual services."""@en ,
+                             """Platzhalter für einen Leistungsverweis, der zum Zeitpunkt der Erzeugung nicht auf eine konkrete XZuFi-Leistung (GPS_0000070) aufgelöst werden kann, weil das referenzierte Dokument (noch) nicht Teil des Graphen ist. Er trägt den Nachschlüssel des referenzierten Dokuments — dessen Leistungsobjekt-ID (GPS_0000077) und dessen Quellredaktion (GPS_0000078) — damit Verbraucher den Verweis zur Abfragezeit auflösen können, indem sie über GPS_0000060/GPS_0000069 einer geladenen Leistung joinen.
+
+ANNAHME (gleiche Redaktion): Es wird angenommen, dass das referenzierte Dokument zur selben Quellredaktion gehört wie das referenzierende Dokument, d. h. GPS_0000078 entspricht dem GPS_0000069 der referenzierenden Leistung. Dies folgt dem URL-Schema des FIM-Portals /leistung-stammtexte/<Quellredaktion>/<id>/primary, in dem eine Leistungsobjekt-ID nur innerhalb ihrer eigenen Redaktion gültig ist: Objekt-IDs sind NICHT global eindeutig (dieselbe ID kann unter verschiedenen Redaktionen auftreten), deshalb ist das Paar (GPS_0000078, GPS_0000077) der Primärschlüssel des referenzierten Dokuments. Sollte je eine redaktionsübergreifende Referenz auftreten, schlägt die Auflösung fehl; Verbraucher sollten dann auf die FIM-Portal-URL ausweichen, die beide Werte vollständig bestimmen.
+
+Ein GPS_0000076-Individuum ist ein Verweis AUF eine Leistung, keine Leistungsbeschreibung: es trägt keinen Titel, keinen Text und keine sonstigen Inhalte. Es ist bewusst von GPS_0000070 verschieden, damit es nie in Abfragen auf tatsächliche Leistungen geraten kann."""@de ;
+                rdfs:label "Unresolved Service Reference"@en ,
+                           "Ungeloester Leistungsverweis"@de .
 
 
 #################################################################
